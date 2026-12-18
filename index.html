@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnightClub — Juega contra los Mejores Bots</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="theme-classic">
+  <div class="platform-shell">
+    <!-- Left Compact Navigation Rail -->
+    <aside class="nav-rail" aria-label="Navegación principal">
+      <div class="nav-brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="26" height="26">
+            <path d="M18 3l3.5 4.5L26 5l-1.5 6.5c3 2.5 4.5 6 4.5 11.5H10c0-5 3.5-6.5 2.5-10.5-1.5 1-3.5 1.5-5 .5 0-3.5 2.5-7 5-9L18 3z" fill="#81b64c"/>
+            <rect x="8" y="25.5" width="20" height="3.5" rx="1.5" fill="#f5f2eb"/>
+            <rect x="6" y="30" width="24" height="3" rx="1.5" fill="#a8a29e"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">KnightClub</span>
+          <span class="brand-tag" data-i18n="brandTag">Arena Bots</span>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <button type="button" class="nav-item active" data-nav="bots">
+          <span class="nav-ico">🤖</span>
+          <span class="nav-lbl" data-i18n="navBots">Bots</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="match">
+          <span class="nav-ico">♟️</span>
+          <span class="nav-lbl" data-i18n="navMatch">Partida</span>
+        </button>
+        <button type="button" class="nav-item" id="btn-nav-theme">
+          <span class="nav-ico">🎨</span>
+          <span class="nav-lbl" data-i18n="navBoard">Tablero</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="stats">
+          <span class="nav-ico">📊</span>
+          <span class="nav-lbl" data-i18n="navRecord">Récord</span>
+        </button>
+      </nav>
+
+      <!-- Theme Popover anchored near Tablero button -->
+      <div id="theme-popover" class="theme-popover hidden" role="dialog" aria-label="Tema del tablero">
+        <p class="popover-title" data-i18n="boardTheme">Estilo del Tablero</p>
+        <div class="theme-options">
+          <button type="button" class="theme-opt active" data-theme="classic">
+            <span class="swatch" style="background:linear-gradient(135deg,#eeeed2 50%,#769656 50%)"></span>
+            <span>Torneo Verde</span>
+          </button>
+          <button type="button" class="theme-opt" data-theme="walnut">
+            <span class="swatch" style="background:linear-gradient(135deg,#f0d9b5 50%,#b58863 50%)"></span>
+            <span>Madera Nogal</span>
+          </button>
+          <button type="button" class="theme-opt" data-theme="obsidian">
+            <span class="swatch" style="background:linear-gradient(135deg,#cbd5e1 50%,#475569 50%)"></span>
+            <span>Carbón Pizarra</span>
+          </button>
+          <button type="button" class="theme-opt" data-theme="emerald">
+            <span class="swatch" style="background:linear-gradient(135deg,#e2f1ec 50%,#2c7a7b 50%)"></span>
+            <span>Esmeralda</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <div id="engine-status" class="engine-badge" title="Estado del motor">
+          <span class="status-dot"></span>
+          <span id="engine-status-text">Stockfish...</span>
+        </div>
+
+        <button id="btn-sound" class="rail-util-btn" title="Sonido" aria-label="Alternar sonido">
+          <span id="sound-icon">🔊</span>
+          <span class="util-lbl" data-i18n="soundLabel">Sonido</span>
+        </button>
+
+        <button id="btn-lang" class="rail-util-btn" title="Idioma">
+          <span>🌐</span>
+          <span id="lang-label" class="util-lbl">ES / EN</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Arena: Top Bot Bar + Eval/Board + Bottom User Bar -->
+    <main class="center-arena">
+      <div class="board-column">
+        <!-- Top Player Bar (Opponent / Bot) -->
+        <div id="top-player-bar" class="player-bar"></div>
+
+        <!-- Eval Bar + Square Chessboard -->
+        <div class="board-row">
+          <div class="eval-bar-wrap" title="Evaluación en vivo (Stockfish)">
+            <div class="eval-bar-track">
+              <div id="eval-bar-white" class="eval-bar-white" style="height: 50%"></div>
+            </div>
+            <div id="eval-score-label" class="eval-score-label">0.0</div>
+          </div>
+
+          <div class="board-container">
+            <div id="chessboard" class="chessboard" aria-label="Tablero de ajedrez"></div>
+
+            <!-- Hint Arrow SVG Overlay -->
+            <svg id="board-arrows" class="board-arrows" viewBox="0 0 800 800" aria-hidden="true">
+              <defs>
+                <marker id="arrow-head-hint" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
+                  <polygon points="0 0, 4 2, 0 4" fill="rgba(129, 182, 76, 0.94)" />
+                </marker>
+              </defs>
+            </svg>
+
+            <!-- Promotion Dialog -->
+            <div id="promotion-modal" class="board-overlay hidden" role="dialog" aria-modal="true">
+              <div class="promotion-card">
+                <p data-i18n="choosePromo">Elige pieza de coronación</p>
+                <div id="promotion-choices" class="promotion-choices"></div>
+              </div>
+            </div>
+
+            <!-- Game Over Modal -->
+            <div id="gameover-modal" class="board-overlay hidden" role="dialog" aria-modal="true">
+              <div class="gameover-card">
+                <div id="gameover-icon" class="gameover-icon">🏆</div>
+                <h3 id="gameover-title">¡Victoria!</h3>
+                <p id="gameover-subtitle">Jaque mate</p>
+                <div class="gameover-actions">
+                  <button id="btn-rematch" class="btn-play-green" data-i18n="rematch">Revancha</button>
+                  <button id="btn-review-board" class="btn-secondary" data-i18n="reviewBoard">Ver Tablero</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Player Bar (User) -->
+        <div id="bottom-player-bar" class="player-bar"></div>
+      </div>
+    </main>
+
+    <!-- Right Fixed-Width Panel: Selected Bot Preview + Categorized Bots / Match Controls -->
+    <aside class="right-panel" aria-label="Selección de bots y control de partida">
+      <!-- Top of Right Panel: Selected Bot Preview & Speech Bubble -->
+      <div id="bot-preview-header" class="bot-preview-header"></div>
+
+      <!-- Sub-navigation Tabs inside Right Panel -->
+      <div class="panel-tabs" role="tablist">
+        <button type="button" class="panel-tab active" data-tab="bots" role="tab" aria-selected="true">
+          <span data-i18n="tabChooseBot">Elegir Bot</span>
+          <span id="bots-defeated-badge" class="tab-badge">0/9</span>
+        </button>
+        <button type="button" class="panel-tab" data-tab="match" role="tab" aria-selected="false">
+          <span data-i18n="tabMatch">Partida</span>
+          <span id="move-count-badge" class="tab-badge">0</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: Categorized Bot Selection + Play CTA -->
+      <div id="tab-bots" class="tab-pane active">
+        <div id="bot-categories" class="bot-categories" role="listbox" aria-label="Bots por categoría"></div>
+
+        <div class="match-setup-footer">
+          <div class="setup-inline">
+            <div class="setup-field">
+              <span class="setup-lbl" data-i18n="playAs">Color</span>
+              <div class="segmented" id="color-picker" role="group">
+                <button type="button" class="seg-btn active" data-color="w" title="Blancas">♔</button>
+                <button type="button" class="seg-btn" data-color="random" title="Aleatorio">🎲</button>
+                <button type="button" class="seg-btn" data-color="b" title="Negras">♚</button>
+              </div>
+            </div>
+
+            <div class="setup-field setup-field-grow">
+              <label class="setup-lbl" for="time-control-select" data-i18n="timeControl">Ritmo</label>
+              <select id="time-control-select" class="select-input">
+                <option value="none" data-i18n="noClock">Sin reloj</option>
+                <option value="60+0">Bullet 1+0</option>
+                <option value="180+2">Blitz 3+2</option>
+                <option value="300+0">Blitz 5+0</option>
+                <option value="600+5" selected>Rápida 10+5</option>
+                <option value="900+10">Clásica 15+10</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btn-start-match" class="btn-play-green btn-play-lg">
+            <span data-i18n="playCta">Jugar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: Live Match Controls, Move History & Record -->
+      <div id="tab-match" class="tab-pane hidden">
+        <div class="opening-card">
+          <span class="opening-label" data-i18n="openingLabel">Apertura</span>
+          <div id="opening-name" class="opening-name">Posición inicial</div>
+        </div>
+
+        <div class="controls-grid">
+          <button id="btn-hint" class="ctrl-btn" title="Mostrar mejor jugada">
+            <span>💡</span> <span data-i18n="hint">Sugerencia</span>
+          </button>
+          <button id="btn-undo" class="ctrl-btn" title="Deshacer última jugada">
+            <span>↩️</span> <span data-i18n="undo">Deshacer</span>
+          </button>
+          <button id="btn-flip" class="ctrl-btn" title="Girar tablero">
+            <span>🔄</span> <span data-i18n="flip">Girar</span>
+          </button>
+          <button id="btn-resign" class="ctrl-btn ctrl-danger" title="Rendirse">
+            <span>🏳️</span> <span data-i18n="resign">Rendirse</span>
+          </button>
+        </div>
+
+        <div class="history-section">
+          <div class="history-header">
+            <h3 data-i18n="movesTitle">Jugadas</h3>
+            <div class="history-nav">
+              <button id="nav-first" class="nav-btn" title="Inicio">⏮</button>
+              <button id="nav-prev" class="nav-btn" title="Anterior">◀</button>
+              <button id="nav-next" class="nav-btn" title="Siguiente">▶</button>
+              <button id="nav-last" class="nav-btn" title="Actual">⏭</button>
+            </div>
+          </div>
+
+          <div id="review-banner" class="review-banner hidden">
+            <span data-i18n="reviewingHistory">Viendo jugada anterior</span>
+            <button id="btn-back-live" class="link-btn" data-i18n="backToLive">Ir al vivo</button>
+          </div>
+
+          <div id="move-list" class="move-list" tabindex="0" aria-label="Historial de jugadas"></div>
+        </div>
+
+        <div class="export-row">
+          <button id="btn-copy-fen" class="small-btn">FEN</button>
+          <button id="btn-copy-pgn" class="small-btn" data-i18n="copyPgn">Copiar PGN</button>
+          <button id="btn-download-pgn" class="small-btn">⬇ PGN</button>
+        </div>
+
+        <div id="stats-bar" class="stats-bar">
+          <div class="stat-item">
+            <span class="stat-num win" id="stat-wins">0</span>
+            <span class="stat-lbl" data-i18n="wins">Victorias</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num draw" id="stat-draws">0</span>
+            <span class="stat-lbl" data-i18n="draws">Tablas</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num loss" id="stat-losses">0</span>
+            <span class="stat-lbl" data-i18n="losses">Derrotas</span>
+          </div>
+        </div>
+
+        <button id="btn-new-from-match" class="btn-play-green btn-play-md" data-i18n="newMatch">
+          Nueva Partida
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
